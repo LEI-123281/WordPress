@@ -1,0 +1,63 @@
+services:
+  # Database (MySQL)
+  db:
+    image: mysql:latest
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/mysql           # onde o MySQL guarda os dados (persistência)
+      - ./db:/docker-entrypoint-initdb.d # backup.sql importado na 1.ª vez
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    # No published port: WordPress and phpMyAdmin reach it over the internal network.
+    # If you need access from the host, use: - '8090:3306'
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - back
+
+  # phpMyAdmin (administração da base de dados MySQL)
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      UPLOAD_LIMIT: 64M
+    ports:
+      - '8081:80'     # only reachable from this machine
+    networks:
+      - back
+
+  # WordPress CMS
+  wordpress:
+    image: wordpress:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./wp-content:/var/www/html/wp-content
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - '80:80'
+    networks:
+      - back
+
+networks:
+  back:
+
+volumes:
+  db_data:

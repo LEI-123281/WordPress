@@ -36,7 +36,7 @@ WordPress/
 
 1. Clonar o repositório:
    ```
-   git clone https://github.com/joanaamg/WordPress.git
+   git clone https://github.com/LEI-123281/WordPress.git
    cd WordPress
    ```
 2. Criar um ficheiro `.env` na raiz (não está no repositório, porque contém passwords):
